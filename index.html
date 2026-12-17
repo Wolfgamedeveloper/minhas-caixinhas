@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Minhas Caixinhas</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#7b22c9">
+<meta name="apple-mobile-web-app-title" content="Caixinhas">
+<meta name="claude:search" content="App de organização financeira em caixinhas (envelopes). A pessoa registra o dinheiro que entra, ele é dividido entre caixas com valor fixo ou porcentagem, e os gastos planejados saem da caixa certa. Tem metas com barra de progresso e histórico.">
+<style>
+:root{--bg:#fff;--card:#fff;--soft:#f3f1f5;--tx:#1d1a21;--mu:#736d7a;--ln:#eae6ee;--ac:#7b22c9;--hd:#7b22c9;--on:#fff;--bad:#c0271f;--track:#e9e4ee}
+@media(prefers-color-scheme:dark){:root{--bg:#121014;--card:#1b181f;--soft:#27222d;--tx:#f1edf4;--mu:#a59eac;--ln:#2e2935;--ac:#b879f0;--hd:#5c1797;--on:#1b0b2a;--bad:#ff8a82;--track:#332d3b}}
+:root[data-theme=light]{--bg:#fff;--card:#fff;--soft:#f3f1f5;--tx:#1d1a21;--mu:#736d7a;--ln:#eae6ee;--ac:#7b22c9;--hd:#7b22c9;--on:#fff;--bad:#c0271f;--track:#e9e4ee}
+:root[data-theme=dark]{--bg:#121014;--card:#1b181f;--soft:#27222d;--tx:#f1edf4;--mu:#a59eac;--ln:#2e2935;--ac:#b879f0;--hd:#5c1797;--on:#1b0b2a;--bad:#ff8a82;--track:#332d3b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,sans-serif}
+main{max-width:560px;margin:auto;padding-bottom:80px}.wrap{padding:0 20px}h2{font-size:19px;margin:22px 0 4px}.mu{color:var(--mu);font-size:14px}
+header{background:var(--hd);color:#fff;padding:24px 20px 20px}header .mu{color:#fffc}
+header .btns button{background:#ffffff26;border:0;color:#fff;font-weight:600}
+button,input,select{font:inherit;color:inherit;border-radius:99px;border:0;background:var(--soft);padding:10px 16px;min-height:44px}
+input,select{width:100%;border-radius:12px}button{cursor:pointer}button:disabled{opacity:.45}.p{background:var(--ac);color:var(--on);font-weight:600}.d{color:var(--bad)}
+label{display:block;margin:10px 0;font-size:14px;color:var(--mu)}label>*{margin-top:4px;color:var(--tx);font-size:16px}
+.card{padding:18px 0;border-bottom:1px solid var(--ln)}.card.off>.row,.card.off>.mu{opacity:.45}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.btns button{flex:1;white-space:nowrap;padding:10px 8px}
+.big{font-size:36px;font-weight:700;font-variant-numeric:tabular-nums}.v{font-weight:700;font-size:24px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bar{height:6px;background:var(--track);border-radius:9px;overflow:hidden;margin:8px 0 4px}.bar i{display:block;height:100%;background:var(--ac)}
+.it{border-top:1px solid var(--ln);padding:8px 0;margin-top:8px}
+.item{background:var(--soft);border:2px solid transparent;border-radius:18px;margin-top:10px;padding:8px}.item.top{border-color:var(--ac)}.item.low{opacity:.7}
+.item .buy{display:block;width:100%;text-align:left;background:none;padding:6px 8px;border-radius:12px}.item .buy.no,.item .buy.no .mu,.mu.d{color:var(--bad)}
+.stars button,.item .x{background:none;padding:0;width:36px;min-height:36px;color:var(--ac)}.stars button{font-size:21px}.item .x{color:var(--mu)}
+.mini button{flex:0;background:none;color:var(--ac);font-weight:600;padding:6px 12px 6px 0}
+summary{cursor:pointer;font-weight:700;padding:14px 0;min-height:44px}
+#toast{position:fixed;left:16px;right:16px;bottom:16px;max-width:528px;margin:auto;background:var(--tx);color:var(--bg);border-radius:16px;padding:10px 16px;display:none;justify-content:space-between;align-items:center;gap:10px}#toast button{background:none;color:inherit;font-weight:700}
+dialog{color:var(--tx);background:var(--card);border:1px solid var(--ln);border-radius:24px;width:min(92vw,440px);padding:20px}dialog::backdrop{background:#0009}
+.item{background:var(--hd);color:#fff}.item.top{border-color:#fff}.item .mu{color:#fffd}
+.stars button,.item .x{color:#fff}.stars svg{display:block;margin:auto}.item .buy:disabled{opacity:1;cursor:default}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="mu">Saldo disponível</div><div class="big" id="total">…</div>
+<div class="mu" id="lk"></div>
+<div class="mu">Sem caixa: <b id="free">…</b></div>
+<div class="btns"><button id="in">+ Entrou dinheiro</button><button id="nova">Nova caixa</button><button id="div" hidden>Dividir sobra</button><button id="keep" hidden>🔒 Guardar sobra</button></div>
+<div class="mu" id="status">Carregando…</div>
+</header>
+<div class="wrap">
+<div id="boxes"></div>
+<details><summary>Histórico</summary><div id="log"></div><div class="btns"><button id="undo">Desfazer último lançamento</button></div></details>
+</div>
+</main>
+<div id="toast" role="status"><span id="tm"></span><button id="tu">Desfazer</button></div>
+<dialog id="dlg"><form id="f" novalidate><h2 id="dt" style="margin-top:0"></h2><div id="body"></div><div class="mu d" id="err"></div><div class="btns"><button type="button" id="no">Cancelar</button><button class="p" id="ok">Salvar</button></div></form></dialog>
+<script>
+const $=id=>document.getElementById(id);
+const brl=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const num=s=>{s=String(s).replace(/[R$\s%]/g,'');if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');const n=Number(s);return s&&isFinite(n)&&n>=0?n:NaN};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const edit=c=>c?(c/100).toFixed(2).replace('.',','):'';
+let S={free:0,boxes:[],log:[]},ready=false,ref=null,writing=false,dirty=false;
+const KEY='caixinhas';
+
+function snapshot(){return JSON.stringify({free:S.free,boxes:S.boxes})}
+async function save(){
+  if(!ref){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){$('status').textContent='Não consegui salvar neste aparelho.'}return}
+  dirty=true;if(writing)return;writing=true;
+  while(dirty){dirty=false;try{await ref.set(JSON.parse(JSON.stringify(S)));$('status').textContent='Salvo na sua conta.'}catch(e){$('status').textContent='Não salvou. Confira a internet e faça outra alteração para tentar de novo.'}}
+  writing=false;
+}
+function commit(text,fn){const before=snapshot();fn();S.log.unshift({t:Date.now(),text,before});S.log=S.log.slice(0,150);S.log.forEach((l,i)=>{if(i>9)delete l.before});$('toast').style.display='none';render();save()}
+
+const FREQ={once:'Único',month:'Mensal',year:'Anual'};
+const stars=i=>i.stars||0;
+const STAR='<svg viewBox="0 0 24 24" width="24" height="24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/></svg>';
+function nextDue(i){if(!i.paid||!i.freq||i.freq==='once')return null;const d=new Date(i.paid),n=i.freq==='month'?new Date(d.getFullYear(),d.getMonth()+1,1):new Date(d.getFullYear()+1,d.getMonth(),d.getDate());return n>new Date()?n:null}
+function list(b){
+  if(!b.items.length)return'';
+  const open=b.items.filter(i=>!nextDue(i)),max=Math.max(0,...open.map(stars));
+  const rows=[...b.items].sort((x,y)=>!!nextDue(x)-!!nextDue(y)||stars(y)-stars(x)).map(i=>{
+    const due=nextDue(i),no=!due&&i.val>b.bal,mixed=open.some(o=>stars(o)!==max),cls=due||no?'low':(mixed?(stars(i)===max?'top':'low'):'');
+    const info=due?' · ✓ Pago · volta em '+due.toLocaleDateString('pt-BR'):'';
+    return `<div class="item ${cls}"><button class="buy" ${no?'disabled':''} data-a="pay" data-i="${esc(i.id)}"><span class="row"><b>${esc(i.name)}</b><b>${brl(i.val)}</b></span><span class="mu">${FREQ[i.freq||'once']}${info}</span></button>
+    <div class="row"><span class="stars">${[1,2,3,4,5].map(n=>`<button data-a="star" data-i="${esc(i.id)}" data-n="${n}" aria-label="Prioridade ${n} de 5">${STAR.replace('<path ',`<path fill="${n<=stars(i)?'currentColor':'none'}" `)}</button>`).join('')}</span><button class="x" data-a="del" data-i="${esc(i.id)}" aria-label="Tirar da lista">✕</button></div></div>`}).join('');
+  return rows;
+}
+let tt;
+function toast(msg,undo){$('tm').textContent=msg;$('tu').hidden=!undo;$('toast').style.display='flex';clearTimeout(tt);tt=setTimeout(()=>$('toast').style.display='none',6000)}
+
+const locked=bs=>bs.reduce((a,b)=>a+(b.lock?b.bal:0),0);
+const GRACE=5*60*1000;
+const canUndo=()=>{const l=S.log[0];return!!l?.before&&(locked(JSON.parse(l.before).boxes)>=locked(S.boxes)||Date.now()-l.t<GRACE)};
+const canRest=b=>{if(b.lock||b.bal<=0)return false;const open=b.items.filter(i=>!nextDue(i));return!open.length||(b.done||0)>Math.max(...open.map(stars))};
+
+function render(){
+  $('total').textContent=brl(S.free+S.boxes.reduce((a,b)=>a+(b.lock?0:b.bal),0));$('free').textContent=brl(S.free);
+  const lk=locked(S.boxes);$('lk').textContent=lk?'🔒 '+brl(lk)+' em investimento (fora do saldo)':'';
+  $('boxes').innerHTML=S.boxes.length?S.boxes.map(b=>{
+    const pct=b.goal?Math.min(100,Math.floor(b.bal/b.goal*100)):0;
+    const off=!b.lock&&!canRest(b)&&!b.items.some(i=>!nextDue(i)&&i.val<=b.bal);
+    return `<div class="card${off?' off':''}" data-id="${esc(b.id)}"><div class="row"><b>${b.lock?'🔒 ':''}${esc(b.name)}</b><span class="v">${brl(b.bal)}</span></div>
+    <div class="mu">${b.val?'Recebe '+(b.type==='pct'?(+b.val)+'% do que sobrar':brl(b.val)+' por entrada'):'Sem valor automático'}</div>
+    ${b.goal?`<div class="bar"><i style="width:${pct}%"></i></div><div class="mu">🎯 ${pct}% de ${brl(b.goal)}${b.bal<b.goal?' · faltam '+brl(b.goal-b.bal):' · meta batida!'}</div>`:''}
+    ${b.lock?'<div class="mu">Dinheiro trancado: entra e não sai.</div>':list(b)}
+    ${canRest(b)?`<div class="btns"><button class="p" data-a="rest">🔒 Guardar (${brl(b.bal)})</button></div>`:''}
+    <div class="btns mini">${b.lock?'':'<button data-a="plan">+ Item</button><button data-a="spend">Outro gasto</button>'}<button data-a="edit">Editar</button></div></div>`}).join('')
+  :`<div class="card">Nenhuma caixa ainda. Toque em <b>Nova caixa</b> para criar a sua.</div>`;
+  $('log').innerHTML=S.log.length?S.log.slice(0,30).map(l=>`<div class="it"><span class="mu">${new Date(l.t).toLocaleDateString('pt-BR')}</span> ${esc(l.text)}</div>`).join(''):'<span class="mu">Nada por aqui ainda.</span>';
+  $('undo').disabled=!canUndo();
+  ['in','nova','keep','div'].forEach(i=>$(i).disabled=!ready);$('keep').hidden=S.free<=0;$('div').hidden=S.free<=0||!split(S.free).parts.some(p=>p[1]);
+}
+
+let action=null;
+function ask(title,html,ok,fn){$('dt').textContent=title;$('body').innerHTML=html;$('ok').textContent=ok;$('err').textContent='';action=fn;$('dlg').showModal()}
+$('no').onclick=()=>$('dlg').close();
+$('f').onsubmit=e=>{e.preventDefault();const r=action();if(typeof r==='string')$('err').textContent=r;else $('dlg').close()};
+const field=(id,label,value='',money=true)=>`<label>${label}<input id="${id}" value="${esc(value)}" ${money?'inputmode="decimal" placeholder="0,00"':'maxlength="40"'}></label>`;
+const cents=id=>Math.round(num($(id).value)*100);
+
+function split(total){
+  let left=total;const parts=[];
+  S.boxes.filter(b=>b.type!=='pct').forEach(b=>{const v=Math.min(left,b.val);left-=v;parts.push([b,v])});
+  const base=left;
+  S.boxes.filter(b=>b.type==='pct').forEach(b=>{const v=Math.min(left,Math.round(base*b.val/100));left-=v;parts.push([b,v])});
+  return{parts,left};
+}
+$('in').onclick=()=>{
+  ask('Entrou dinheiro',field('a','Quanto entrou? (R$)')+field('o','De onde veio? (opcional)','',false)+'<div id="prev"></div>','Dividir',()=>{
+    const t=cents('a');if(!(t>0))return'Digite um valor maior que zero.';
+    const o=$('o').value.trim(),r=split(t);
+    commit(`Entrou ${brl(t)}${o?' ('+o+')':''}`,()=>{r.parts.forEach(([b,v])=>{b.bal+=v;if(v)delete b.done});S.free+=r.left});
+  });
+  $('a').oninput=()=>{const t=cents('a');if(!(t>0)){$('prev').innerHTML='';return}const r=split(t);
+    $('prev').innerHTML=r.parts.map(([b,v])=>`<div class="row it"><span>${b.lock?'🔒 ':''}${esc(b.name)}</span><b>${brl(v)}</b></div>`).join('')+`<div class="row it"><span>Sobra</span><b>${brl(r.left)}</b></div>`};
+};
+
+function boxForm(b){
+  let okLock=false;
+  ask(b?'Editar caixa':'Nova caixa',field('n','Nome',b?.name,false)+
+  `<label>Tipo de caixa<select id="kd"><option value="">Despesas</option><option value="1">Investimento (trancado, não dá pra tirar)</option></select></label>`+
+  `<label>Como recebe<select id="ty"><option value="fix">Valor fixo (R$) por entrada</option><option value="pct">Porcentagem do que sobrar</option></select></label>`+
+  field('val','Valor ou porcentagem',b?(b.type==='pct'?b.val:edit(b.val)):'')+field('g','Meta da caixa (R$, opcional)',edit(b?.goal))+
+  (b&&!(b.lock&&b.bal)?'<div class="btns"><button type="button" class="d" id="rm">Apagar caixa</button></div>':''),'Salvar',()=>{
+    const name=$('n').value.trim(),type=$('ty').value,n=num($('val').value),goal=$('g').value.trim()?cents('g'):0;
+    if(!name)return'Dê um nome à caixa.';
+    if(isNaN(n))return'Informe o valor ou a porcentagem (pode ser 0).';
+    if(isNaN(goal))return'Meta inválida.';
+    const others=S.boxes.filter(x=>x!==b&&x.type==='pct').reduce((a,x)=>a+x.val,0);
+    if(type==='pct'&&others+n>100)return`As porcentagens passam de 100%. Ainda há ${100-others}%.`;
+    const lock=b?.lock&&b.bal?true:!!$('kd').value;
+    if(b&&!b.lock&&lock&&(b.bal||b.items.length)&&!okLock){okLock=true;return`Isso tranca ${brl(b.bal)} e apaga a lista desta caixa. Toque em Salvar de novo para confirmar.`}
+    const data={name,lock,type,val:type==='pct'?n:Math.round(n*100),goal};
+    commit(b?`Editou a caixa ${name}`:`Criou a caixa ${name}`,()=>b?Object.assign(b,data,lock?{items:[]}:{}):(()=>{const v=lock?0:Math.min(S.free,type==='pct'?Math.round(S.free*data.val/100):data.val);S.free-=v;S.boxes.push({id:uid(),bal:v,items:[],...data})})());
+  });
+  if(b){$('ty').value=b.type;$('kd').value=b.lock?'1':'';$('kd').disabled=!!(b.lock&&b.bal);let sure=false;if($('rm'))$('rm').onclick=()=>{if(!sure){sure=true;$('rm').textContent='Toque de novo para apagar (o saldo vai pra sobra)';return}
+    commit(`Apagou a caixa ${b.name}`,()=>{S.free+=b.bal;S.boxes=S.boxes.filter(x=>x!==b)});$('dlg').close()}}
+}
+$('nova').onclick=()=>boxForm();
+$('div').onclick=()=>{const t=S.free,r=split(t);
+  ask('Dividir sobra',r.parts.filter(p=>p[1]).map(([b,v])=>`<div class="row it"><span>${b.lock?'🔒 ':''}${esc(b.name)}</span><b>${brl(v)}</b></div>`).join('')+`<div class="row it"><span>Continua sem caixa</span><b>${brl(r.left)}</b></div>`,'Dividir',()=>{
+    commit(`Dividiu ${brl(t-r.left)} da sobra`,()=>{r.parts.forEach(([b,v])=>{b.bal+=v;if(v)delete b.done});S.free=r.left})})};
+$('keep').onclick=()=>{const v=S.free;ask('Guardar sobra',`<p>${brl(v)} vão para o investimento. <b>Depois não dá pra tirar.</b></p>`,'Trancar',()=>{
+  commit(`Trancou ${brl(v)} da sobra no investimento`,()=>{let inv=S.boxes.find(x=>x.lock);if(!inv)S.boxes.push(inv={id:uid(),name:'Investimento',lock:true,type:'fix',val:0,goal:0,bal:0,items:[]});inv.bal+=v;S.free=0})})};
+
+$('boxes').onclick=e=>{
+  const el=e.target.closest('button[data-a]');if(!el||!ready)return;const a=el.dataset.a;
+  const b=S.boxes.find(x=>x.id===el.closest('[data-id]').dataset.id),it=b.items.find(x=>x.id===el.dataset.i);
+  if(a==='edit')boxForm(b);
+  if(a==='rest'){const v=b.bal;ask('Guardar',`<p>${brl(v)} de ${esc(b.name)} vão para o investimento e a caixa fica zerada. <b>Depois não dá pra tirar.</b></p>`,'Trancar',()=>{
+    commit(`Trancou ${brl(v)} de ${b.name} no investimento`,()=>{let inv=S.boxes.find(x=>x.lock);if(!inv)S.boxes.push(inv={id:uid(),name:'Investimento',lock:true,type:'fix',val:0,goal:0,bal:0,items:[]});inv.bal+=v;b.bal-=v})})}
+  if(a==='del'){commit(`Tirou da lista: ${it.name}`,()=>b.items=b.items.filter(x=>x!==it));toast(`Tirou da lista: ${it.name}`,true)}
+  if(a==='star'){it.stars=+el.dataset.n;$('toast').style.display='none';render();save()}
+  if(a==='pay'){
+    const buy=()=>{const label=`Gastou ${brl(it.val)} de ${b.name}: ${it.name}`;
+      commit(label,()=>{b.bal-=it.val;b.done=Math.max(b.done||0,stars(it));if(!it.freq||it.freq==='once')b.items=b.items.filter(x=>x!==it);else it.paid=Date.now()});toast(label,true)};
+    if(nextDue(it))ask(it.name,'<p>Este item já foi pago neste período. Pagar de novo?</p>','Pagar',()=>{if(it.val>b.bal)return'Saldo insuficiente.';buy()});
+    else if(it.val<=b.bal)buy();
+  }
+  if(a==='plan')ask('Item na lista de '+b.name,field('n','O que é?','',false)+field('a','Quanto custa? (R$)')+'<label>Frequência<select id="fq"><option value="once">Único</option><option value="month">Mensal</option><option value="year">Anual</option></select></label>','Adicionar',()=>{
+    const name=$('n').value.trim(),val=cents('a');if(!name||!(val>0))return'Preencha nome e valor.';
+    commit(`Pôs na lista ${name} (${brl(val)}) em ${b.name}`,()=>b.items.push({id:uid(),name,val,freq:$('fq').value,stars:0}))});
+  if(a==='spend')ask('Gastar de '+b.name,field('a','Valor (R$)')+field('n','Com o quê?','',false),'Gastar',()=>{
+    const v=cents('a');if(!(v>0))return'Digite um valor.';if(v>b.bal)return`A caixa só tem ${brl(b.bal)}.`;const n=$('n').value.trim();
+    commit(`Gastou ${brl(v)} de ${b.name}${n?': '+n:''}`,()=>b.bal-=v)});
+};
+$('undo').onclick=()=>{const l=S.log[0];if(!canUndo()){toast('Dinheiro investido fica trancado.');render();return}const o=JSON.parse(l.before);S.free=o.free;S.boxes=o.boxes;S.log.shift();render();save()};
+
+$('tu').onclick=()=>{$('undo').click();$('toast').style.display='none'};
+const use=d=>{S={free:d.free||0,boxes:d.boxes||[],log:d.log||[]}};
+function local(){try{const d=localStorage.getItem(KEY);if(d)use(JSON.parse(d))}catch(e){}ready=true;$('status').textContent='Salvando só neste aparelho.';navigator.storage?.persist?.();render()}
+(async()=>{
+  render();
+  let db=null,id=null;
+  try{if(window.claude){db=await claude.use('db');const u=await claude.use('user');if(u)id=await u.id()}}catch(e){}
+  if(!db||!id)return local();
+  ref=db.collection('data/users/'+id).doc('estado');
+  const fail=()=>$('status').textContent='Não consegui carregar seus dados. Feche e abra de novo.';
+  const timer=setTimeout(()=>{if(!ready)fail()},10000);
+  ref.onSnapshot(s=>{
+    if(writing||dirty)return;
+    if(!s.exists&&s.metadata?.fromCache)return;
+    clearTimeout(timer);if(s.exists)use(JSON.parse(JSON.stringify(s.data())));
+    ready=true;$('status').textContent='Salvo na sua conta.';render();
+  },fail);
+})();
+</script>
+</body>
+</html>
